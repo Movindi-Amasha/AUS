@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+# local fetch caches (regenerable)
+tools/.osm-cache/
+tools/.*-cache.json
