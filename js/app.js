@@ -94,7 +94,7 @@
     im.onload = () => { node.style.backgroundImage = `url("${src}")`; node.classList.add("has-img"); };
     im.onerror = () => fallback(node);
     im.src = src;
-  }), { rootMargin: "300px 300px" });
+  }), { rootMargin: "1400px 600px" });
   function applyImg(node, src) {
     node.dataset.loaded = "1";
     if (src) { node._src = src; imgIO.observe(node); } else fallback(node);
@@ -226,79 +226,227 @@
   }
   const crumbs = items => `<nav class="crumbs">${items.map((it, i) => i < items.length - 1 ? `<a href="${it[1]}">${esc(it[0])}</a><span>›</span>` : `<b>${esc(it[0])}</b>`).join("")}</nav>`;
   function carousel(title, sub, html, link) {
-    return `<section class="section reveal"><div class="section-head"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ""}</div>
+    return `<section class="section reveal" data-p><div class="section-head"><div><h2>${title}</h2>${sub ? `<p class="muted">${sub}</p>` : ""}</div>
       ${link ? `<a class="see-all" href="${link}">See all →</a>` : ""}</div>
       <div class="carousel-wrap"><button class="car-btn prev" aria-label="Previous">‹</button><div class="carousel">${html}</div><button class="car-btn next" aria-label="Next">›</button></div></section>`;
   }
 
-  /* ---------------- HOME ---------------- */
+  /* ---------------- HOME (cinematic, story-style) ---------------- */
+  const SLIDES = [
+    ["Sydney", "Harbour city · New South Wales", "Sydney Opera House", "Sails, ferries and golden beaches — the harbour that made a nation fall in love.", "#/region/greater-sydney"],
+    ["Uluru", "Red centre · Northern Territory", "Uluru", "A sacred monolith glowing red at sunset in the ancient heart of the continent.", "#/region/uluru"],
+    ["The Reef", "Tropical north · Queensland", "Great Barrier Reef", "2,300 km of coral, turtles and turquoise water — the world's largest living structure.", "#/region/cairns"],
+    ["Great Ocean Rd", "Shipwreck coast · Victoria", "The Twelve Apostles", "Limestone giants rising from the Southern Ocean on one of the world's great drives.", "#/region/great-ocean-road"],
+    ["Tasmania", "Wild island · Tasmania", "Cradle Mountain", "Glacial lakes, alpine trails and wombats on the doorstep of the wilderness.", "#/state/tas"],
+    ["Whitsundays", "Island hopping · Queensland", "Whitehaven Beach", "Silica-white sand swirling into blue at the heart of the Coral Sea.", "#/region/whitsundays"]
+  ];
+  const SIDES = [
+    ["Coastal", "Bondi Beach", "10,000 beaches — surf, ocean pools and lighthouse walks.", "#/cat/beach"],
+    ["Outback", "Kings Canyon (Northern Territory)", "Red dirt, star-filled skies and the oldest living culture on earth.", "#/state/nt"],
+    ["Wild", "Kangaroo Island", "Kangaroos, koalas, quokkas and whale sharks in their own backyard.", "#/cat/zoo"],
+    ["Urban", "Melbourne", "Laneway coffee, rooftop bars and galleries open late.", "#/region/greater-melbourne"],
+    ["Vintage", "Barossa Valley", "Cellar doors from the Barossa to Margaret River.", "#/cat/wine"]
+  ];
+  const SENSES = [
+    ["UNESCO Heritage", "Royal Exhibition Building", "sight"], ["Wildlife Encounters", "Koala", "zoo"], ["Bush & Rainforest", "Daintree Rainforest", "nature"],
+    ["Beach Life", "Whitehaven Beach", "beach"], ["Wine Country", "Hunter Region", "wine"], ["Dining", "Melbourne", "food"],
+    ["Ocean Pools", "Bondi Icebergs Club", "pool"], ["Stargazing", "Sydney Observatory", "planet"]
+  ];
+  let homeTimer = 0;
   function viewHome() {
+    clearInterval(homeTimer);
     const topFood = PLACES.filter(p => p.cat === "food" && p.rating >= 4.5).sort((a, b) => b.rating - a.rating).slice(0, 14);
     const stays = PLACES.filter(p => p.cat === "stay" && p.amen.includes("pool") && p.amen.includes("rest")).sort((a, b) => b.rating - a.rating).slice(0, 12);
-    const trending = ["greater-melbourne", "greater-sydney", "cairns", "uluru", "great-ocean-road", "hobart", "margaret-river", "barossa", "whitsundays", "byron-bay", "footscray", "canberra"].map(id => REGION[id]);
-    const pools = PLACES.filter(p => p.cat === "pool").sort((a, b) => b.rating - a.rating).slice(0, 12);
-    const catCounts = Object.keys(CATEGORIES).map(c => [c, PLACES.filter(p => p.cat === c).length]);
+    const postcards = ["greater-sydney", "greater-melbourne", "cairns", "uluru", "great-ocean-road", "hobart", "margaret-river", "barossa", "whitsundays", "byron-bay", "broome", "canberra"].map(id => REGION[id]).filter(Boolean);
+    const total = (PLACES.length + Object.values(VCOUNT).reduce((x, y) => x + y, 0));
+    const polaroids = ["Quokka", "Bondi Beach", "Koala", "Sydney Harbour Bridge", "Uluru", "Great Barrier Reef", "Kangaroo", "Twelve Apostles", "Daintree Rainforest", "Flinders Street railway station", "Wineglass Bay", "Rottnest Island"];
+    const ll = r => `${Math.abs(r.lat).toFixed(2)}° S · ${r.lon.toFixed(2)}° E`;
     app.innerHTML = `
-      <section class="hero">
-        <div class="hero-bg layer" data-depth="0.35" data-wiki="Sydney Opera House"></div>
-        <div class="hero-shade"></div>
-        <div class="hero-floaters">
-          <div class="floater layer f1" data-depth="0.9" data-wiki="Uluru"></div>
-          <div class="floater layer f2" data-depth="1.2" data-wiki="The Twelve Apostles"></div>
-          <div class="floater layer f3" data-depth="0.7" data-wiki="Whitehaven Beach"></div>
+      <section class="intro-pin" data-p="pin"><section class="intro">
+        <div class="intro-rings"></div>
+        <div class="intro-coords">◉ SYDNEY 33.87° S · 151.21° E</div>
+        <p class="intro-kicker"><span>G'day</span> · Welcome to</p>
+        <h1 class="mega" data-wiki="Great Barrier Reef">AUSTRALIA</h1>
+        <p class="intro-tags">01 / 08 · <b>Uluru</b> · Reef · Outback · Coast</p>
+        <div class="pass reveal">
+          <div class="pass-main">
+            <small>Boarding pass · AusTrip Air</small>
+            <div class="pass-route"><b>YOU</b><span class="pass-plane">✈</span><b class="pass-to">SYD</b></div>
+            <div class="pass-meta"><span><small>Passenger</small>Curious traveller</span><span><small>Gate</small>Down Under</span><span><small>Seat</small>Window</span><span><small>Places</small><span data-count="${total}">0</span></span></div>
+          </div>
+          <a class="pass-stub" href="#slider">Board<br>now ↓</a>
         </div>
-        <div class="hero-inner container">
-          <h1 class="hero-title"><span>Discover every corner of</span> Australia</h1>
-          <p class="hero-sub">${(PLACES.length + Object.values(VCOUNT).reduce((x, y) => x + y, 0)).toLocaleString()} places across ${REGIONS.length} cities, suburbs and regions — restaurants, pools, gardens, zoos, wineries and more.</p>
-          ${searchBox()}
+        <span class="intro-roo">🦘</span><span class="intro-koala">🐨</span>
+        <div class="scroll-hint">Scroll to board<i></i></div>
+      </section></section>
+
+      <section class="slider" id="slider" data-p>
+        ${SLIDES.map((s, i) => `<div class="slide ${i ? "" : "on"}" data-wiki="${esc(s[2])}">
+          <div class="slide-shade"></div>
+          <div class="slide-txt container">
+            <span class="ribbon">${esc(s[1])}</span>
+            <h2 class="slide-title" aria-label="${esc(s[0])}">${[...s[0]].map((c, k) => c === " " ? " " : `<span class="ch" aria-hidden="true" style="--c:${k}">${esc(c)}</span>`).join("")}</h2>
+            <p>${esc(s[3])}</p>
+            <div class="slide-cta"><a class="btn-orange" href="${s[4]}">Explore destination →</a><a class="btn-glass" href="#/cat/sight">Discover tours</a></div>
+          </div></div>`).join("")}
+        <div class="slide-num">0<b id="slideNum">1</b></div>
+        <div class="thumbs container">${SLIDES.map((s, i) => `<button class="thumb ${i ? "" : "on"}" data-i="${i}"><span data-wiki="${esc(s[2])}"></span><small>0${i + 1}</small><b>${esc(s[0])}</b><i></i></button>`).join("")}</div>
+      </section>
+
+      <section class="sides container">
+        <div class="reveal">
+          <span class="ribbon">◎ Our philosophy</span>
+          <h2 class="display">Discover the <em>many sides</em> of Australia.</h2>
+          <p class="muted">At AusTrip, travel is about more than beautiful places. It's the people, the flavours and the moments in between. Pick a side, or let us weave them all into one journey.</p>
+          <ol class="side-list">${SIDES.map((s, i) => `<li class="${i ? "" : "on"}" data-i="${i}"><a href="${s[3]}"><small>0${i + 1}</small><b>${s[0]}</b><span>${s[2]}</span></a></li>`).join("")}</ol>
+        </div>
+        <div class="side-photo-wrap" data-p>
+          <div class="stamp">AUSTRIP · EST 2026 · AUSTRIP ·</div>
+          ${SIDES.map((s, i) => `<div class="side-photo ${i ? "" : "on"}" data-wiki="${esc(s[1])}"></div>`).join("")}
         </div>
       </section>
 
       <section class="section container map-section">
-        <div class="section-head reveal"><div><span class="kicker">Interactive map</span><h2>Explore Australia state by state</h2>
-          <p class="muted">Click a state, then a city like Melbourne, then a suburb like Footscray — and see everything to do there.</p></div></div>
-        <div id="homeMap" class="map-host reveal"></div>
+        <div class="reveal"><span class="ribbon">◉ Australia on the map</span>
+          <h2 class="display">Click a state, <em>find your trip.</em></h2>
+          <p class="muted">Drill from state to city to suburb — and see everything to do there.</p></div>
+        <div class="map-duo" data-p><div id="homeMap" class="map-host"></div></div>
       </section>
 
-      <section class="section container">
-        <div class="section-head reveal"><div><h2>What are you in the mood for?</h2><p class="muted">Browse the top-rated across the whole country</p></div></div>
-        <div class="cat-grid">${catCounts.map(([c, n], i) => `<a class="cat-tile tilt reveal" style="--d:${i * 40}ms" href="#/cat/${c}"><span class="cat-ico">${CATEGORIES[c].icon}</span><b>${CATEGORIES[c].label}</b><small>${n} places</small></a>`).join("")}</div>
+      <section class="senses container" data-p>
+        <div class="senses-head reveal">
+          <div><span class="ribbon">◎ Extraordinary encounters</span>
+          <h2 class="display">Experience <em>Australia</em><br>with every sense.</h2>
+          <p class="muted">Ocean pools, koala cuddles, cellar doors and the southern sky. Pick the moments that make your journey.</p></div>
+          <div class="senses-count"><b id="senseNum">01</b>/0${SENSES.length}</div>
+        </div>
+        <div class="panels reveal">${SENSES.map((s, i) => `<a class="panel ${i ? "" : "on"}" style="--i:${i}" data-i="${i}" href="#/cat/${s[2]}" data-wiki="${esc(s[1])}">
+          <span class="panel-n">0${i + 1}</span><span class="panel-v">${esc(s[0])}</span>
+          <div class="panel-body"><span class="tag">${CATEGORIES[s[2]].icon} ${CATEGORIES[s[2]].label}</span><h3>${esc(s[0])}</h3>
+          <p><b data-count="${PLACES.filter(p => p.cat === s[2]).length}">0</b> hand-picked places across the country.</p><span class="btn-orange sm">Explore →</span></div></a>`).join("")}</div>
       </section>
+
+      <div class="marquee" data-p><div class="mq mq1"><div>${"Reef Diving ✦ Outback Safaris ✦ Coastal Drives ✦ Wine Trails ✦ Whale Watching ✦ Rainforest Walks ✦ ".repeat(3)}</div></div>
+        <div class="mq mq2"><div>${"Your Journey ✦ Our Island Continent ✦ Down Under ✦ Since Forever ✦ ".repeat(4)}</div></div></div>
+
+      <section class="postcards-sec" data-p><div class="pc-inner">
+        <div class="container"><span class="ribbon blue">◉ Australia on the map</span>
+          <h2 class="display">Explore the country,<br><em class="blue">one postcard at a time.</em></h2>
+          <p class="muted">From the tip of Cape York to the wild south of Tasmania — see what Australia's landscapes really are.</p></div>
+        <div class="postcards">${postcards.map((r, i) => `<a class="postcard" style="--i:${i}" href="#/region/${r.id}" data-wiki="${esc(r.wiki)}">
+          <div class="pc-top"><b>${String(i + 1).padStart(2, "0")}</b><small>${ll(r)}</small></div>
+          <div class="pc-bot"><small>◉ ${esc(STATE[r.state].name)}</small><h3>${esc(r.name)}</h3><span class="tag"><span data-count="${countIn(r.id)}">0</span> places</span><i>↗</i></div></a>`).join("")}</div>
+        <div class="pc-nav container"><button class="pc-btn" data-d="-1" aria-label="Previous postcards">‹</button><div class="pc-progress"><i></i></div><button class="pc-btn" data-d="1" aria-label="Next postcards">›</button></div>
+      </div></section>
 
       <div class="container">
-        ${carousel("Trending destinations", "Where Australians and visitors are heading right now", trending.map(regionCard).join(""))}
-        ${carousel("Top-rated restaurants · 4.5★+", "The best tables in the country", topFood.map(placeCard).join(""), "#/cat/food")}
-        ${carousel("Stays that do more", "Hotels with a pool <i>and</i> a restaurant — lunch without leaving", stays.map(placeCard).join(""), "#/amenity/pool")}
-        ${carousel("Make a splash", "Ocean baths, lagoons and heritage pools", pools.map(placeCard).join(""), "#/cat/pool")}
+        ${carousel("Featured <em>tables</em>", "Top-rated restaurants · 4.5★+", topFood.map(placeCard).join(""), "#/cat/food")}
+        ${carousel("Stays that <em>do more</em>", "Hotels with a pool <i>and</i> a restaurant", stays.map(placeCard).join(""), "#/amenity/pool")}
       </div>
 
-      <section class="section container">
-        <div class="section-head reveal"><div><h2>Eight states & territories, endless trips</h2><p class="muted">Hover a card to flip it</p></div></div>
-        <div class="flip-grid">${STATES.map((s, i) => `
-          <a class="flip reveal" style="--d:${i * 50}ms" href="#/state/${s.code}">
-            <div class="flip-inner">
-              <div class="flip-front" data-wiki="${esc(s.wiki)}"><div class="flip-cap"><b>${s.name}</b><small>${s.capital}</small></div></div>
-              <div class="flip-back"><b>${s.name}</b><p>${s.tagline}</p><ul>${s.facts.map(f => `<li>${f}</li>`).join("")}</ul>
-                <span class="btn btn-light btn-sm">Explore ${s.abbr} →</span></div>
-            </div></a>`).join("")}
+      <section class="smiles" data-p>
+        <div class="container">
+          <div class="reveal"><span class="ribbon">♥ Moments down under</span>
+          <h2 class="display light">Smiles across <em>the country</em></h2>
+          <p>Real moments from travellers who explored Australia with AusTrip.</p></div>
+          <div class="polaroids" data-p>${polaroids.map((w, i) => `<figure class="polaroid reveal" style="--k:${i % 3};--r:${[-3, 2, -1, 3, -2, 1][i % 6]}deg;--d:${i * 40}ms;--tape:${["#f7b500", "#5ec2c9", "#f26a21", "#8bc34a"][i % 4]}"><div data-wiki="${esc(w)}"></div><figcaption>${esc(w.replace(/ \(.*\)/, ""))}</figcaption></figure>`).join("")}</div>
         </div>
       </section>
 
-      <section class="section container">
-        <div class="promo reveal tilt">
-          <div><span class="kicker light">Plan smarter</span><h2>Find places that tick every box</h2>
-          <p>Filter by amenities — a winery with lunch, a hotel with a pool, a garden with a café — then save your favourites.</p>
-          <a class="btn btn-light" href="#/amenity/lunch">Places serving lunch →</a></div>
-          <div class="promo-chips">${["pool", "lunch", "kids", "spa", "wine", "free", "veg", "acc", "pets", "view"].map(a => `<a class="chip big" href="#/amenity/${a}">${AMENITIES[a].icon} ${AMENITIES[a].label}</a>`).join("")}</div>
+      <section class="plan" data-p>
+        <div class="container plan-inner reveal">
+          <div><span class="ribbon">G'day · Welcome</span><h2 class="display light">Let's plan<br>something <em>unforgettable.</em></h2></div>
+          <div class="plan-search">${searchBox()}</div>
         </div>
       </section>`;
+
+    // slider
+    const slides = $$(".slide"), thumbs = $$(".thumb");
+    let cur = 0;
+    const go = i => { cur = (i + slides.length) % slides.length;
+      slides.forEach((s, k) => s.classList.toggle("on", k === cur)); thumbs.forEach((t, k) => t.classList.toggle("on", k === cur));
+      $("#slideNum").textContent = cur + 1; };
+    thumbs.forEach(t => t.onclick = () => { go(+t.dataset.i); clearInterval(homeTimer); homeTimer = setInterval(tick, 6000); });
+    const tick = () => { if (!document.body.contains(slides[0])) return clearInterval(homeTimer); go(cur + 1); };
+    homeTimer = setInterval(tick, 6000);
+    // many sides
+    $$(".side-list li").forEach(li => li.onmouseenter = () => {
+      $$(".side-list li").forEach(x => x.classList.toggle("on", x === li));
+      $$(".side-photo").forEach((p, k) => p.classList.toggle("on", k === +li.dataset.i));
+    });
+    // senses panels
+    $$(".panel").forEach(p => p.onmouseenter = () => {
+      $$(".panel").forEach(x => x.classList.toggle("on", x === p));
+      $("#senseNum").textContent = "0" + (+p.dataset.i + 1);
+    });
     AusMap.create($("#homeMap"), {
       regions: REGIONS, states: STATES,
       onOpenRegion: r => location.hash = "#/region/" + r.id,
       onOpenState: s => location.hash = "#/state/" + s.code
     });
     bindSearch();
+    splitWords(app);
+    io.observe($(".side-photo-wrap"));
+    $$("[data-count]", app).forEach(n => countIO.observe(n));
+    const strip = $(".postcards"), prog = $(".pc-progress i");
+    strip.addEventListener("scroll", () => { prog.style.transform = `scaleX(${strip.scrollLeft / Math.max(1, strip.scrollWidth - strip.clientWidth)})`; }, { passive: true });
+    $$(".pc-btn").forEach(b => b.onclick = () => strip.scrollBy({ left: b.dataset.d * strip.clientWidth * .8, behavior: "smooth" }));
   }
+  // split big headings into words so they can rise in one by one
+  function splitWords(root) {
+    $$(".display:not(.split)", root).forEach(h => {
+      let i = 0;
+      const wrap = node => [...node.childNodes].forEach(n => {
+        if (n.nodeType === 3) {
+          const f = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(t => {
+            if (!t) return;
+            if (/^\s+$/.test(t)) { f.append(t); return; }
+            const w = document.createElement("span"); w.className = "w"; w.style.setProperty("--i", i++);
+            w.innerHTML = `<span>${esc(t)}</span>`; f.append(w);
+          });
+          n.replaceWith(f);
+        } else if (n.nodeType === 1 && n.tagName !== "BR") wrap(n);
+      });
+      wrap(h); h.classList.add("split"); io.observe(h);
+    });
+    $$(".ribbon", root).forEach(r => { if (!r.closest(".slide")) io.observe(r); });
+  }
+  // every [data-p] gets --p: 0 → 1 as it travels through the viewport (pinned: across its sticky run)
+  const bar = document.body.appendChild(Object.assign(document.createElement("div"), { id: "progress" }));
+  let pRaf = 0, lastY = 0, vel = 0, vRaf = 0;
+  // numbers count up the first time they appear
+  const countIO = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    const n = en.target, to = +n.dataset.count, t0 = performance.now(); countIO.unobserve(n);
+    if (reduce) { n.textContent = to.toLocaleString(); return; }
+    const step = t => { const k = Math.min(1, (t - t0) / 1400); n.textContent = Math.round(to * (1 - (1 - k) ** 3)).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }), { threshold: .4 });
+  // scroll speed → --v on <html>, eased back to 0 when the page stops
+  function velFx() {
+    vel *= .88;
+    document.documentElement.style.setProperty("--v", Math.abs(vel) < .005 ? 0 : vel.toFixed(3));
+    vRaf = Math.abs(vel) < .005 ? 0 : requestAnimationFrame(velFx);
+  }
+  function scrollFx() {
+    pRaf = 0;
+    const vh = innerHeight, y = scrollY;
+    bar.style.transform = `scaleX(${y / Math.max(1, document.documentElement.scrollHeight - vh)})`;
+    const hd = $("#header");
+    hd.classList.toggle("hide", y > 300 && y > lastY + 2 && !document.body.classList.contains("menu-open"));
+    if (y < lastY - 2 || y < 300) hd.classList.remove("hide");
+    if (!reduce) { vel = Math.max(-1, Math.min(1, vel * .6 + (y - lastY) / 90 * .4)); if (!vRaf) vRaf = requestAnimationFrame(velFx); }
+    lastY = y;
+    if (reduce) return;
+    $$("[data-p]").forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -vh || r.top > vh * 2) return;
+      const p = el.dataset.p === "pin" ? -r.top / Math.max(1, r.height - vh) : (vh - r.top) / (vh + r.height);
+      el.style.setProperty("--p", Math.min(1, Math.max(0, p)).toFixed(4));
+    });
+  }
+  addEventListener("scroll", () => { if (!pRaf) pRaf = requestAnimationFrame(scrollFx); }, { passive: true });
 
   function searchBox(q = "") {
     const opts = [...STATES.map(s => s.name), ...REGIONS.map(r => r.name)];
@@ -644,6 +792,7 @@
     const parts = path.split("/").filter(Boolean);
     routeId++;
     closeModalSilently();
+    document.body.classList.toggle("home", !parts.length);
     if (!parts.length) viewHome();
     else if (parts[0] === "state") viewState(parts[1]);
     else if (parts[0] === "region") viewRegion(parts[1], params);
@@ -657,8 +806,10 @@
     $$(".nav a").forEach(a => a.classList.toggle("on", "#" + path === a.getAttribute("href")));
     window.scrollTo(0, 0);
     afterRender(app);
+    $$(".footer-grid:not(.in)").forEach(n => io.observe(n));
     cacheFx();
     onScroll();
+    scrollFx();
   }
   function closeModalSilently() { if (!modal.hidden) { modal.classList.remove("open"); modal.hidden = true; modal.innerHTML = ""; document.body.classList.remove("no-scroll"); } }
   addEventListener("hashchange", route);
