@@ -1,5 +1,5 @@
 /* =========================================================================
-   AusTrip — content data
+   Southerly — content data
    -------------------------------------------------------------------------
    STATES   : outline polygons (lon/lat) used to draw the interactive map
    REGIONS  : cities / councils / tourism regions. `parent` nests councils

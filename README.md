@@ -1,4 +1,4 @@
-# AusTrip — explore Australia state by state
+# Southerly — explore Australia state by state
 
 Static site (HTML/CSS/vanilla JS, no build step). One library: Leaflet 1.9.4 (loaded from unpkg CDN) for the map.
 

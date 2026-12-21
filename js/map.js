@@ -38,7 +38,7 @@ const AusMap = (() => {
     const style = code => {
       const sel = current.state;
       if (!sel) return { color: "#fff", weight: 1.5, fillColor: COLORS[code], fillOpacity: 0.42 };
-      if (code === sel) return { color: "#1668e3", weight: 3, fillColor: COLORS[code], fillOpacity: 0.08 };
+      if (code === sel) return { color: "#f26a21", weight: 3, fillColor: COLORS[code], fillOpacity: 0.08 };
       return { color: "#fff", weight: 1, fillColor: "#8a93a6", fillOpacity: 0.18 };
     };
     L.geoJSON(STATES_GEO, {

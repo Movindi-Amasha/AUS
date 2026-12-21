@@ -1,5 +1,5 @@
 /* =========================================================================
-   AusTrip — extra suburbs, councils & regional areas for every state.
+   Southerly — extra suburbs, councils & regional areas for every state.
    Loaded after data.js; pushes into REGIONS. Same place tuple format:
    [name, category, rating, price, wikipediaTitle, amenities, description]
    `parent` nests a suburb/council under a metro area (drill-down on the map).
