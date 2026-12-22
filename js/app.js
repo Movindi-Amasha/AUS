@@ -382,11 +382,14 @@
   ];
   const SLIDES = [
     ["Sydney", "Harbour city · New South Wales", "Sydney Opera House", "Sails, ferries and golden beaches — the harbour that made a nation fall in love.", "#/region/greater-sydney"],
+    ["Melbourne", "Culture capital · Victoria", "Melbourne", "Laneway coffee, rooftop bars and a skyline that glows over the Yarra after dark.", "#/region/greater-melbourne"],
     ["Uluru", "Red centre · Northern Territory", "Uluru", "A sacred monolith glowing red at sunset in the ancient heart of the continent.", "#/region/uluru"],
     ["The Reef", "Tropical north · Queensland", "Great Barrier Reef", "2,300 km of coral, turtles and turquoise water — the world's largest living structure.", "#/region/cairns"],
-    ["Great Ocean Rd", "Shipwreck coast · Victoria", "The Twelve Apostles", "Limestone giants rising from the Southern Ocean on one of the world's great drives.", "#/region/great-ocean-road"],
+    ["Great Ocean Rd", "Shipwreck coast · Victoria", "The Twelve Apostles", "Limestone giants rising from the Southern Ocean on one of the world's great drives.", "#/region/great-ocean-road", "Great Ocean Road"],
     ["Tasmania", "Wild island · Tasmania", "Cradle Mountain", "Glacial lakes, alpine trails and wombats on the doorstep of the wilderness.", "#/state/tas"],
-    ["Whitsundays", "Island hopping · Queensland", "Whitehaven Beach", "Silica-white sand swirling into blue at the heart of the Coral Sea.", "#/region/whitsundays"]
+    ["Whitsundays", "Island hopping · Queensland", "Whitehaven Beach", "Silica-white sand swirling into blue at the heart of the Coral Sea.", "#/region/whitsundays"],
+    ["Perth", "Sunset coast · Western Australia", "Perth", "Kings Park views, Swan River sails and the sun sinking into the Indian Ocean.", "#/region/greater-perth"],
+    ["Darwin", "Top End · Northern Territory", "Darwin, Northern Territory", "Sunset markets, tropical harbour nights and the gateway to Kakadu.", "#/region/darwin"]
   ];
   const SIDES = [
     ["Coastal", "Bondi Beach", "10,000 beaches — surf, ocean pools and lighthouse walks.", "#/cat/beach"],
@@ -407,6 +410,15 @@
     const total = (PLACES.length + Object.values(VCOUNT).reduce((x, y) => x + y, 0));
     const polaroids = ["Quokka", "Bondi Beach", "Koala", "Sydney Harbour Bridge", "Uluru", "Great Barrier Reef", "Kangaroo", "The Twelve Apostles", "Daintree Rainforest", "Flinders Street railway station", "Wineglass Bay", "Rottnest Island"];
     const pad = n => String(n).padStart(2, "0");
+    // the intro flight lands somewhere different each visit, and the slider opens on that same place
+    let first = Math.random() * SLIDES.length | 0;
+    const forced = parseInt(new URLSearchParams(location.search).get("dest"), 10);   // ?dest=0…8 picks one
+    if (forced >= 0 && forced < SLIDES.length) first = forced;
+    else try {
+      const prev = sessionStorage.getItem("austrip-dest");
+      if (prev !== null && +prev === first) first = (first + 1 + (Math.random() * (SLIDES.length - 1) | 0)) % SLIDES.length;
+      sessionStorage.setItem("austrip-dest", first);
+    } catch { /* storage blocked: still random */ }
     app.innerHTML = `
       <section class="intro-pin" data-p="pin"><section class="intro" data-mouse style="--glow:${INTRO[0][4]}">
         <div class="intro-glow" aria-hidden="true">${INTRO.map((d, i) => `<i class="${i ? "" : "on"}" style="--g:${d[4]}"></i>`).join("")}</div>
@@ -432,17 +444,17 @@
       </section></section>
 
       <section class="slider" id="slider" data-p>
-        ${SLIDES.map((s, i) => `<div class="slide ${i ? "" : "on"}" data-wiki="${esc(s[2])}">
+        ${SLIDES.map((s, i) => `<div class="slide ${i === first ? "on" : ""}" data-wiki="${esc(s[2])}">
           <div class="slide-shade"></div>
           <div class="slide-txt container">
             <span class="ribbon">${esc(s[1])}</span>
-            <h2 class="slide-title" aria-label="${esc(s[0])}">${letters(s[0])}</h2>
+            <h2 class="slide-title" style="--len:${Math.max(...(s[5] || s[0]).split(" ").map(w => w.length))}" aria-label="${esc(s[5] || s[0])}">${letters(s[5] || s[0])}</h2>
             <p>${esc(s[3])}</p>
             <div class="slide-cta"><a class="btn-orange mag" href="${s[4]}">Explore destination →</a><a class="btn-glass" href="#/cat/sight">Discover tours</a></div>
           </div></div>`).join("")}
-        <div class="slide-num"><b id="slideNum">01</b><small>/ ${pad(SLIDES.length)}</small></div>
+        <div class="slide-num"><b id="slideNum">${pad(first + 1)}</b><small>/ ${pad(SLIDES.length)}</small></div>
         <div class="sl-arrows"><button class="sl-btn mag" data-go="-1" aria-label="Previous destination">←</button><button class="sl-btn mag" data-go="1" aria-label="Next destination">→</button></div>
-        <div class="thumbs container">${SLIDES.map((s, i) => `<button class="thumb ${i ? "" : "on"}" data-i="${i}"><span data-wiki="${esc(s[2])}"></span><small>${pad(i + 1)}</small><b>${esc(s[0])}</b><i></i></button>`).join("")}</div>
+        <div class="thumbs container">${SLIDES.map((s, i) => `<button class="thumb ${i === first ? "on" : ""}" data-i="${i}"><span data-wiki="${esc(s[2])}"></span><small>${pad(i + 1)}</small><b>${esc(s[0]).replace(/ (\S+)$/, "&nbsp;$1")}</b><i></i></button>`).join("")}</div>
       </section>
 
       <section class="sides container">
@@ -530,17 +542,29 @@
     // once you've scrolled past the intro it stops cycling (and its timers stop costing anything)
     const inIO = new IntersectionObserver(([en]) => intro.classList.toggle("off", !en.isIntersecting));
     inIO.observe($(".intro-pin")); timers.push(() => inIO.disconnect());
+    // the flight from deep space down to Uluru (js/globe.js); without WebGL2 the intro stays as it was
+    const globe = window.SoutherlyGlobe && SoutherlyGlobe.mount({ pin: $(".intro-pin"), intro, reduce, dest: first, story: SLIDES[first][3] });
+    if (globe) timers.push(() => globe.destroy());
 
     // destination slider: wipe transitions, thumb progress bars drive autoplay, arrows, keys, swipe
     const sl = $(".slider"), slides = $$(".slide", sl), thumbs = $$(".thumb", sl);
-    let cur = 0;
+    let cur = first;
     const go = (k, dir = 1) => {
       k = (k + slides.length) % slides.length; if (k === cur) return;
       sl.classList.toggle("rev", dir < 0); void sl.offsetWidth;
       slides.forEach((s, j) => { s.classList.toggle("prev", j === cur); s.classList.toggle("on", j === k); });
       thumbs.forEach((t, j) => t.classList.toggle("on", j === k));
       cur = k; $("#slideNum").textContent = pad(k + 1);
+      showThumb(k, true);
     };
+    // keep the active thumb in view when the strip is wider than the screen (scrolls the strip only, never the page)
+    const strip = $(".thumbs", sl);
+    const showThumb = (k, smooth) => {
+      const t = thumbs[k], l = t.offsetLeft, r = l + t.offsetWidth, pad = 24;
+      if (l - pad < strip.scrollLeft) strip.scrollTo({ left: l - pad, behavior: smooth ? "smooth" : "instant" });
+      else if (r + pad > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: r + pad - strip.clientWidth, behavior: smooth ? "smooth" : "instant" });
+    };
+    requestAnimationFrame(() => showThumb(cur, false));
     sl._step = d => go(cur + d, d);
     sl.addEventListener("animationend", e => { if (e.target.matches(".thumb.on i")) go(cur + 1); });
     thumbs.forEach(t => t.onclick = () => go(+t.dataset.i, +t.dataset.i < cur ? -1 : 1));

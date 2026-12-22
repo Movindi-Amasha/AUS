@@ -534,3 +534,7 @@ body.no-scroll #toTop { opacity: 0; pointer-events: none; }
   .ph-stack { right: max(130px, calc(50vw - 560px)); }
   .ph:has(.ph-stack) { --avail: calc(100vw - max(130px, 50vw - 560px) - min(290px, 20vw) - max(20px, 50vw - 620px) - 170px); }
 }
+/* letter-by-letter titles: a word never breaks between its letters; slider titles balance their lines
+   and, like the page heroes, are sized to their longest word on small screens */
+.wd { display: inline-block; white-space: nowrap; }
+.slide-title { text-wrap: balance; font-size: min(clamp(60px, 11vw, 160px), calc((100vw - 40px) / (var(--len, 6) * .7))); }

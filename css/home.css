@@ -108,10 +108,10 @@ h2 em { font-style: normal; color: var(--orange); }
 .sl-btn:hover { background: var(--orange); border-color: var(--orange); }
 .slider.off .thumb.on i { animation-play-state: paused; }
 .thumbs { position: absolute; z-index: 4; left: 0; right: 0; bottom: 26px; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; }
-.thumb { position: relative; cursor: pointer; transition: background .3s, transform .3s; flex: 1 0 150px; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left;
+.thumb { position: relative; cursor: pointer; transition: background .3s, transform .3s; flex: 1 1 auto; min-width: 112px; display: grid; grid-template-columns: 40px auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left;
   background: rgba(255,255,255,.1); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.18); color: #fff; padding: 8px; border-radius: 14px; overflow: hidden; }
-.thumb span { grid-row: span 2; width: 52px; height: 40px; border-radius: 8px; }
-.thumb small { font-size: 10px; opacity: .7; } .thumb b { font: 700 12px var(--display); text-transform: uppercase; letter-spacing: .05em; }
+.thumb span { grid-row: span 2; width: 40px; height: 36px; border-radius: 8px; }
+.thumb small { font-size: 10px; opacity: .7; } .thumb b { font: 700 11px var(--display); text-transform: uppercase; letter-spacing: .04em; max-width: 13ch; }
 .thumb i { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--orange); }
 .thumb:hover { transform: translateY(-3px); } .thumb.on { background: rgba(255,255,255,.24); border-color: rgba(255,255,255,.45); } .thumb.on i { animation: bar 6.5s linear forwards; }
 @keyframes bar { to { width: 100%; } }
